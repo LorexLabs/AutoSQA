@@ -1,0 +1,24 @@
+# LS: LibriSpeech (OpenSLR SLR12). The code becomes part of every clip id.
+code: LS
+language: en
+source: librispeech
+# The directory the OpenSLR tarballs unpack into (holds SPEAKERS.TXT and the subset directories).
+audio_root: ${AUTOSQA_DATA}/librispeech/LibriSpeech
+# All seven subsets (the scored pool behind the preset covers all of them).
+subsets: [train-clean-100, train-clean-360, train-other-500, dev-clean, dev-other, test-clean, test-other]
+speakers_file: SPEAKERS.TXT         # gender from the OpenSLR speaker table
+audio: {sample_rate: 16000, mono: true}   # the rate every labeler of the preset scores at
+
+filtering:
+  # DistillMOS gate at 4.0, then the best clips by DNSMOS until the budget is met, half female, half male
+  # (docs/corpus_and_filtering.md, section 6).
+  labelers: [distillmos, dnsmos]
+  rules:
+    - {rule: gate, field: distillmos, threshold: 4.0, op: ">"}
+    - rule: balanced_top_hours
+      hours: 250.0                    # total budget; 125 h per gender
+      rank_by: dnsmos_ovrl
+      balance_by: gender
+      classes: [F, M]
+      cap_hours_per_speaker: null     # no per-speaker limit (see docs: speaker concentration)
+      on_shortfall: error

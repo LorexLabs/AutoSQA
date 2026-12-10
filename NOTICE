@@ -1,0 +1,34 @@
+AutoSQA
+Copyright (c) 2026 Lorex Labs AB
+
+The source code in this repository is licensed under the MIT License (see LICENSE).
+The files listed below are not source code and are distributed under their own terms.
+
+1. AutoSQA-1k few-shot examples
+
+   - configs/prompts/fewshot_examples.json
+
+   This file contains AutoSQA-1k records: quality ratings predicted by NISQA, NISQA-TTS and
+   STOI, degradation events, and LLM-generated descriptions. Like the AutoSQA-1k
+   annotations, it is licensed under the Creative Commons
+   Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0),
+   https://creativecommons.org/licenses/by-nc-sa/4.0/.
+   Dataset: https://huggingface.co/datasets/Lorex-Labs/AutoSQA-1k
+
+2. AudioSet ontology labels
+
+   - configs/label_space/audioset_leaves.csv
+   - the ontology node ids and names quoted in configs/label_space/audioset_label_map.csv
+
+   Class ids and names are taken from the AudioSet Ontology by Google LLC
+   (Gemmeke et al., "Audio Set: An ontology and human-labeled dataset for audio events",
+   ICASSP 2017), https://github.com/audioset/ontology, licensed under the Creative Commons
+   Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0),
+   https://creativecommons.org/licenses/by-sa/4.0/.
+   The mapping from ESC-50 and UrbanSound8K class names to ontology nodes in
+   audioset_label_map.csv was written for this project and is covered by the MIT License.
+   The ontology file itself is not included; `autosqa datagen noise fetch` downloads it.
+
+Third-party datasets, models and tools used by the pipeline (speech corpora, noise
+collections, quality predictors, language models) are not included in this repository.
+Their licences are listed in ASSETS.md.

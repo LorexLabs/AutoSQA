@@ -1,0 +1,4 @@
+[Task]
+Please generate a concise and descriptive evaluation of the speech sample.
+1. STRICTLY use natural qualitative language only (e.g., 'slightly muffled'). Naming the quality dimensions (e.g., coloration, loudness) is fine, but do NOT include any numbers, numeric scores, or scale values (except event time intervals). Do NOT mention SNR, STOI, dB, percentages, etc.
+2. Structure your response as a single analytical paragraph that flows logically, weaving the dimensions together rather than listing them. Do not use bullet points. Limit your response to approximately 150 words.

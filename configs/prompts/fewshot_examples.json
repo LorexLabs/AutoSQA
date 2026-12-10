@@ -1,0 +1,115 @@
+[
+  {
+    "id": "ASQ1k-LS500-en-c46cb208c068",
+    "record": {
+      "id": "ASQ1k-LS500-en-c46cb208c068",
+      "audio_path": "LS500/audio/ASQ1k-LS500-en-c46cb208c068.flac",
+      "overall": 3.32,
+      "noise": 4.36,
+      "discontinuity": 3.35,
+      "coloration": 2.88,
+      "loudness": 3.79,
+      "naturalness": 3.23,
+      "stoi": 1.0,
+      "gender": "M",
+      "events": []
+    },
+    "description": "The speech sample exhibits a generally good quality with a slight background noise that is slightly noticeable but not intrusive. The signal is mostly smooth, though it shows some minor unevenness. The timbre is somewhat colored, presenting a noticeable deviation from a natural sound, while the loudness is slightly off from the ideal level. The naturalness is somewhat natural, indicating a fair resemblance to human speech. Despite these perceptual aspects, the intelligibility is perfect, ensuring clear understanding. The speaker is male. Overall, the sample is of fair quality, characterized by a clean signal with minor imperfections in smoothness, timbre, and volume that do not significantly hinder comprehension."
+  },
+  {
+    "id": "ASQ1k-LS500-en-1792453f6529",
+    "record": {
+      "id": "ASQ1k-LS500-en-1792453f6529",
+      "audio_path": "LS500/audio/ASQ1k-LS500-en-1792453f6529.flac",
+      "overall": 3.4,
+      "noise": 3.66,
+      "discontinuity": 4.07,
+      "coloration": 3.38,
+      "loudness": 2.33,
+      "naturalness": 4.1,
+      "stoi": 0.9,
+      "gender": "F",
+      "events": [
+        {
+          "type": "Noise",
+          "start": 9.5,
+          "end": 14.5,
+          "snr": 5.72,
+          "label": "Bathtub (filling or washing)",
+          "category": "Sounds of things",
+          "label_id": "/m/03dnzn",
+          "source": "fsd50k",
+          "src_path": "clips16k/dev/85901.flac",
+          "src_start": 0.0,
+          "src_dur": 4.97
+        }
+      ]
+    },
+    "description": "The speech sample exhibits a moderate level of background noise, characterized by a distinct bathtub sound occurring between 9.5 and 14.5 seconds, which is intrusive enough to be noticeable but not overwhelming. The audio maintains a mostly smooth and even quality with minimal discontinuity, though it is slightly affected by the intermittent noise. The timbre is somewhat colored, presenting a slightly unnatural or indirect sound quality. The loudness is noticeably off, being too quiet for optimal clarity. Despite these issues, the naturalness remains mostly preserved, and the speech is highly intelligible. The speaker is female. Overall, the quality is fair, as the intrusive noise and suboptimal loudness detract from the otherwise smooth and intelligible delivery."
+  },
+  {
+    "id": "ASQ1k-MLSFR-fr-5004e081fa92",
+    "record": {
+      "id": "ASQ1k-MLSFR-fr-5004e081fa92",
+      "audio_path": "MLSFR/audio/ASQ1k-MLSFR-fr-5004e081fa92.flac",
+      "overall": 2.89,
+      "noise": 3.64,
+      "discontinuity": 3.29,
+      "coloration": 2.82,
+      "loudness": 2.81,
+      "naturalness": 1.69,
+      "stoi": 0.9,
+      "gender": "M",
+      "events": [
+        {
+          "type": "Distortion",
+          "start": 3.4,
+          "end": 13.2,
+          "label": "Reverberation",
+          "params": {}
+        }
+      ]
+    },
+    "description": "The speech sample exhibits moderate background noise and noticeable discontinuity, resulting in a somewhat uneven and slightly muffled auditory experience. The coloration is perceptible, lending a thin and indirect quality to the timbre, while the loudness is somewhat off, contributing to a less optimal listening level. The naturalness is notably low, making the speech sound fairly unnatural and less like human speech. Despite these perceptual issues, the intelligibility remains high, with the content being largely clear. The sample is spoken by a male voice and is affected by a distinct period of reverberation between 3.4 and 13.2 seconds, which likely contributes to the observed coloration and discontinuity. Overall, the quality is poor, hindered by the unnaturalness and moderate acoustic impairments."
+  },
+  {
+    "id": "ASQ1k-LS500-en-ed386b8be238",
+    "record": {
+      "id": "ASQ1k-LS500-en-ed386b8be238",
+      "audio_path": "LS500/audio/ASQ1k-LS500-en-ed386b8be238.flac",
+      "overall": 3.9,
+      "noise": 3.87,
+      "discontinuity": 4.44,
+      "coloration": 4.15,
+      "loudness": 4.15,
+      "naturalness": 2.63,
+      "stoi": 0.92,
+      "gender": "M",
+      "events": [
+        {
+          "type": "Noise",
+          "start": 2.6,
+          "end": 5.5,
+          "snr": -4.99,
+          "label": "Percussion",
+          "category": "Music",
+          "label_id": "/m/0j45pbj",
+          "source": "fsd50k",
+          "src_path": "clips16k/dev/116375.flac",
+          "src_start": 0.0,
+          "src_dur": 2.92
+        },
+        {
+          "type": "Distortion",
+          "start": 1.5,
+          "end": 10.4,
+          "label": "Monotone prosody",
+          "params": {
+            "f0_var_alpha": 0.4
+          }
+        }
+      ]
+    },
+    "description": "The speech sample exhibits a generally good acoustic profile with moderate background noise and slight coloration, resulting in a natural timbre that is not severely affected. Discontinuity is mostly smooth, and loudness is slightly off but not severely so. However, naturalness is notably lower, indicating a fair degree of unnaturalness in the speech production. Intelligibility remains high, ensuring clear understanding. The sample features a male speaker with a distinct event of percussion noise occurring between 2.6 and 5.5 seconds, which is perceptible but not overly intrusive. Additionally, a monotone prosody is present from 1.5 to 10.4 seconds, contributing to the reduced naturalness. Overall, the sample is fair in quality, with the primary limitations stemming from unnatural speech characteristics and a noticeable, though not dominant, background noise."
+  }
+]

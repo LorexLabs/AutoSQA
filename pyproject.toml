@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autosqa"
+version = "0.1.0"
+description = "An extensible pipeline for building and evaluating descriptive speech-quality datasets"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Yijie Li" }, { name = "Lorex Labs AB" }]
+keywords = ["speech quality assessment", "descriptive SQA", "dataset generation", "audio language model", "evaluation"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Analysis",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy",
+  "PyYAML",
+  "soundfile",
+  "soxr",        # resampling in autosqa.core.audio
+]
+
+[project.optional-dependencies]
+# Audio synthesis, resampling and signal-based labelers (exact pins: results are bit-compared).
+datagen = [
+  "torch==2.11.0",
+  "torchaudio==2.11.0",
+  "audiomentations==0.43.1",
+  "pyroomacoustics==0.10.1",
+  "librosa==0.11.0",
+  "pyworld==0.3.5",
+  "numpy==2.3.5",
+  "soxr==0.5.0.post1",
+  "pystoi==0.4.1",
+  "distillmos==0.9.1",
+  "soundfile==0.14.0",
+  "onnxruntime",
+  "speechmos",   # DNSMOS P.835 (autosqa.datagen.labeling.labelers.dnsmos)
+]
+# What the NISQA predictor script (a separate checkout, run as a subprocess by the nisqa labelers) imports
+# on top of [datagen].
+nisqa = ["pandas", "scipy", "matplotlib", "tqdm"]
+# Hugging Face models used by labelers and the transformers LLM backend (known-good versions).
+hf = ["transformers", "huggingface_hub", "pyarrow"]
+swift = ["ms-swift", "peft"]
+# Figures of `autosqa datagen report` (the tables and the datasheet need nothing extra).
+report = ["matplotlib"]
+vllm = ["vllm"]
+
+[project.urls]
+Repository = "https://github.com/LorexLabs/AutoSQA"
+Paper = "https://arxiv.org/abs/2612.12166"
+Dataset = "https://huggingface.co/datasets/Lorex-Labs/AutoSQA-1k"
+Model = "https://huggingface.co/Lorex-Labs/AutoSQA-1k-Qwen2.5-Omni-3B-LoRA"
+
+[project.scripts]
+autosqa = "autosqa.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["autosqa*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

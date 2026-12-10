@@ -1,0 +1,1 @@
+[Revision] A previous draft of this evaluation broke the rules by naming a metric or using a numeric value. Rewrite the evaluation from scratch in the same concise single-paragraph style, but you MUST NOT write the words STOI, SNR, dB, or MOS, and MUST NOT include any digits except event time ranges in seconds. Use only qualitative language.

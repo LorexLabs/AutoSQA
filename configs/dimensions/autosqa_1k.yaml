@@ -1,0 +1,192 @@
+# Dimensions of the AutoSQA-1k dataset, in stage-1 task order.
+#
+# Each entry is one thing the dataset says about a clip. `kind` selects the
+# behaviour (autosqa/dimensions/kinds.py), `source` names the producer field the
+# value comes from, `task_id` is the suffix of the training-row id and `question`
+# the user turn of the chat row. The `[Data]` block shown to the describer is a
+# separate text template (../prompts/describe_data.txt) that refers to these
+# dimensions by name. See docs/dimensions.md.
+# `qc` (optional) tells `autosqa datagen label qc` what to expect of the values (docs/labelers.md).
+# `probe` (optional) is a regular expression that tells whether a description talks about
+# the dimension; `datagen describe fewshot` ranks the few-shot candidates by it (docs/descriptions.md).
+
+- name: overall
+  display: Overall Quality
+  probe: 'overall|in summary|altogether|on the whole'
+  kind: scalar
+  source: nisqa.mos
+  task_id: Overall
+  question: "How would you rate the overall quality of the audio? Use the following scale: 5. Excellent, 4. Good, 3. Fair, 2. Poor, 1. Bad."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Excellent, 4: Good, 3: Fair, 2: Poor, 1: Bad."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+  qc: {expect_lower_when: Noise}   # `datagen label qc`: clips with a Noise event must score lower on average
+
+- name: noise
+  display: Background noise
+  probe: '\bnois|\bhiss|\bhum\b|background'
+  kind: scalar
+  source: nisqa.noise
+  task_id: Noise
+  question: "How would you rate the noise level in the audio? Use the following scale to describe its impact: 5. Not noticeable, 4. Slightly noticeable, 3. Noticeable but not intrusive, 2. Somewhat intrusive, 1. Very intrusive."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Not noticeable, 4: Slightly noticeable, 3: Noticeable but not intrusive, 2: Somewhat intrusive, 1: Very intrusive."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+  qc: {expect_lower_when: Noise}   # `datagen label qc`: clips with a Noise event must score lower on average
+
+- name: discontinuity
+  display: Discontinuity
+  probe: 'discontinu|smooth|chopp|drop-?out|interrupt|glitch|clicks?\b'
+  kind: scalar
+  source: nisqa.discontinuity
+  task_id: Discontinuity
+  question: "How would you rate the discontinuity of the audio? Use the following scale to describe its smoothness: 5. Very smooth, 4. Mostly smooth, 3. Somewhat smooth, 2. Fairly disjointed, 1. Very disjointed."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Very smooth, 4: Mostly smooth, 3: Somewhat smooth, 2: Fairly disjointed, 1: Very disjointed."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+
+- name: coloration
+  display: Coloration
+  probe: 'colorat|colour|timbre|muffl|nasal|thin\b|tinny|spectral'
+  kind: scalar
+  source: nisqa.coloration
+  task_id: Coloration
+  question: "How would you rate the coloration of the audio? Use the following scale: 5. Natural timbre, 4. Slight coloration, 3. Noticeable coloration, 2. Strong coloration, 1. Severely colored / unnatural timbre."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Natural timbre, 4: Slight coloration, 3: Noticeable coloration, 2: Strong coloration, 1: Severely colored / unnatural timbre."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+
+- name: loudness
+  display: Loudness
+  probe: 'loud|volume|level|quiet|soft\b'
+  kind: scalar
+  source: nisqa.loudness
+  task_id: Loudness
+  question: "How would you rate the loudness of the audio? Use the following scale: 5. Ideal level, 4. Slightly off, 3. Noticeably off, 2. Too quiet/loud, 1. Severely off."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Ideal level, 4: Slightly off, 3: Noticeably off, 2: Too quiet/loud, 1: Severely off."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+
+- name: naturalness
+  display: Naturalness
+  probe: 'natural|robotic|synthetic|lifelike|human-?like'
+  kind: scalar
+  source: nisqa_tts.mos
+  task_id: Naturalness
+  question: "How would you rate the naturalness of the audio? Choose a number from the following scale: 5. Very natural, 4. Mostly natural, 3. Somewhat natural, 2. Fairly unnatural, 1. Very unnatural."
+  params:
+    range: [1, 5]
+    decimals: 1
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "5: Very natural, 4: Mostly natural, 3: Somewhat natural, 2: Fairly unnatural, 1: Very unnatural."
+  eval: {parse_range: [0.5, 5.5]}   # evaluation: first number of the answer inside this interval
+
+- name: stoi
+  display: STOI (Intelligibility)
+  probe: 'intelligib|understand|effort|comprehen|clarity|clear\b'
+  kind: scalar
+  source: stoi.stoi
+  task_id: Listening_effort
+  question: "Predict the intelligibility (STOI) of this audio as a number between 0.00 and 1.00, where 1.00 means perfectly intelligible and 0.00 means unintelligible."
+  params:
+    range: [0, 1]
+    decimals: 2
+    store_decimals: 2
+    direction: higher_is_better
+    scale: "a number between 0.00 and 1.00, where 1.00 means perfectly intelligible and 0.00 means unintelligible."
+  eval: {parse_range: [0, 1.05]}   # evaluation: first number of the answer inside this interval
+  qc: {expect_lower_when: Noise, max_pinned_share: 0.5}   # `datagen label qc`: clips with a Noise event must score lower on
+  # average; max_pinned_share: every clean-cell clip scores exactly 1.00 by construction (24 % of the reference data), so
+  # the run-level 0.30 would flag a healthy run as soon as cells.clean grows -- 0.5 leaves room for that
+
+- name: gender
+  display: Speaker gender
+  probe: '\b(male|female|man''?s|woman''?s|masculine|feminine)\b'
+  kind: categorical
+  source: manifest.gender
+  task_id: Feeling_of_voice
+  question: "Analyze the speaker's voice and describe the speaker's gender."
+  params:
+    labels: [M, F]
+    target:
+      M: "Male voice."
+      F: "Female voice."
+    allow_missing: false
+    absent: "Unspecified voice."
+    scale: "F = female, M = male."
+
+- name: noise_event
+  display: Noise events
+  kind: event
+  source: inject.noise
+  task_id: Noise_description
+  question: "Please analyze the noise present in this audio clip, noting when it occurs, how intense it is, and what type of sound it is."
+  params:
+    event_type: Noise
+    label_field: label
+    target:
+      formatter: template
+      line: "{type} ({start:.1f}s–{end:.1f}s): {label}, SNR {snr:.1f} dB"
+      absent: "There is no noticeable noise in this audio clip."
+    describe:
+      line: "  - [{start:.1f}, {end:.1f}] {type}: {label} at SNR {snr} dB"
+    label_space:
+      use: audioset_leaves
+      table: ../label_space/audioset_leaves.csv
+  eval:
+    parser: auto
+    iou: first_span
+    type_relation: exact
+    collar: null
+
+- name: distortion_event
+  display: Distortion events
+  kind: event
+  source: inject.distortion
+  task_id: Distortion_description
+  question: "Please analyze the distortion in this audio clip, noting when it occurs and what type of distortion it is."
+  params:
+    event_type: Distortion
+    label_field: label
+    target:
+      formatter: template
+      line: "{type} ({start:.1f}s–{end:.1f}s): {label}"
+      absent: "There is no noticeable distortion in this audio clip."
+    describe:
+      line: "  - [{start:.1f}, {end:.1f}] {type}: {label}"
+    label_space:
+      from: distortions
+  eval:
+    parser: auto
+    iou: first_span
+    type_relation: exact
+    collar: null
+
+- name: description
+  display: Quality description
+  kind: text
+  source: null
+  stage: 2
+  task_id: Quality_Description
+  question_file: ../prompts/stage2_question.txt

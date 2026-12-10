@@ -1,0 +1,26 @@
+# MLSEN: Multilingual LibriSpeech, English. The code becomes part of every clip id.
+code: MLSEN
+language: en
+source: mls_hf
+audio_root: ${AUTOSQA_DATA}/mls_english   # official mls_english layout (<subset>/audio/<spk>/<book>/*.flac), from
+                                          # https://www.openslr.org/94/ (the FLAC release, not the Opus one)
+mls_language: english
+subsets: [train, dev, test]
+metainfo: metainfo.txt                    # gender per speaker (the MLS speaker table)
+audio: {sample_rate: 16000, mono: true}
+# `datagen corpus fetch` cannot download missing English clips (the Hugging Face mirror has no English);
+# download the corpus from OpenSLR before `corpus scan`.
+
+filtering:
+  # DistillMOS gate at 4.0, then the best clips by DNSMOS until the budget is met, half female, half male
+  # (docs/corpus_and_filtering.md, section 6).
+  labelers: [distillmos, dnsmos]
+  rules:
+    - {rule: gate, field: distillmos, threshold: 4.0, op: ">"}
+    - rule: balanced_top_hours
+      hours: 250.0                    # total budget; 125 h per gender
+      rank_by: dnsmos_ovrl
+      balance_by: gender
+      classes: [F, M]
+      cap_hours_per_speaker: null     # no per-speaker limit (see docs: speaker concentration)
+      on_shortfall: error

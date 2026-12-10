@@ -1,0 +1,4 @@
+[Data]
+Background noise: {noise}, Discontinuity: {discontinuity}, Coloration: {coloration}, Loudness: {loudness}, Naturalness: {naturalness}, STOI: {stoi}, Speaker gender: {gender}, Overall quality: {overall}.
+Events (time-stamped noise / distortion):
+{events}

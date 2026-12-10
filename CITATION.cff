@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this software or the AutoSQA-1k dataset, please cite the paper below."
+title: "AutoSQA"
+type: software
+license: MIT
+repository-code: "https://github.com/LorexLabs/AutoSQA"
+authors:
+  - family-names: "Li"
+    given-names: "Yijie"
+    affiliation: "Lorex Labs AB"
+  - name: "Lorex Labs AB"
+preferred-citation:
+  type: article
+  title: "Towards Scalable Speech Quality Assessment with Natural Language Reasoning and Descriptions"
+  authors:
+    - family-names: "Li"
+      given-names: "Yijie"
+    - family-names: "Liang"
+      given-names: "Xinyu"
+    - family-names: "Grau Jurado"
+      given-names: "Pol"
+    - family-names: "Cumlin"
+      given-names: "Fredrik"
+    - family-names: "Ottersten"
+      given-names: "Christoffer"
+    - family-names: "Ungureanu"
+      given-names: "Victor"
+    - family-names: "Schüldt"
+      given-names: "Christian"
+    - family-names: "Chatterjee"
+      given-names: "Saikat"
+  year: 2026
+  journal: "arXiv preprint"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.12166"
+    - type: doi
+      value: "10.48550/arXiv.2612.12166"
+  url: "https://arxiv.org/abs/2612.12166"

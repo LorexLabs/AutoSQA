@@ -1,0 +1,165 @@
+# Preset: the AutoSQA-1k corpora, noise sources, distortions, labelers, dimensions and models.
+# Copy and edit for your own data (configs/examples/ is a smaller starting point).
+# Every `use:` / `kind:` / `source:` / `backend:` / `formatter:` / `parser:` / `placement:` / `rule:` value is a registry
+# key; three spellings are accepted: a built-in name, `pkg.module:Symbol`, or `./file.py:Symbol` (see docs/EXTENDING.md).
+#
+# Before a run: set AUTOSQA_DATA to the directory holding the speech corpora (see configs/corpora/*.yaml) and put a
+# NISQA checkout at third_party/NISQA (README, "Install"). Settings marked (machine) only change speed or memory use;
+# size them to your hardware.
+
+run:
+  seed: 42
+  sample_rate: 16000
+
+corpora:                       # ordered; the clip-id prefix and the manifest layout come from each corpus file
+  - ../corpora/LS.yaml
+  - ../corpora/MLSEN.yaml
+  - ../corpora/MLSDE.yaml
+  - ../corpora/MLSES.yaml
+  - ../corpora/MLSFR.yaml
+
+dimensions: ../dimensions/autosqa_1k.yaml
+clip_id_prefix: ASQ1k          # opaque prefix of every clip id
+
+# --- clean-source filtering lives in each corpus file (`filtering:` block); nothing global here ---
+
+noise_prep:                    # labelled noise pool -> catalog -> split -> sampling plan (docs/noise_pool.md)
+  pool:                        # read by `noise.catalog`
+    sources:                   # NOISE_SOURCES registry; each declares its on-disk root (relative to the run dir)
+      - {use: fsd50k, root: noise/FSD50K}
+      - {use: esc50, root: noise/ESC-50-master}          # kept at its native 44.1 kHz WAV
+      - {use: urbansound8k, root: noise/UrbanSound8K}
+    ontology: noise/audioset_ontology.json               # relative to the run dir; `datagen noise fetch` downloads the
+                                                         # pinned AudioSet ontology (CC BY-SA 4.0) here
+    label_map: ../label_space/audioset_label_map.csv     # ESC-50 / UrbanSound8K native label -> AudioSet node
+    remove_branch_mids: ["/m/09x0r"]                     # drop every clip carrying a node under Speech
+  split: {use: random_by_clip, ratios: [0.8, 0.1, 0.1], seed: 42}   # read by `noise.split`; NOISE_SPLITS: stable clip-id hash
+  plan:                        # read by `noise.plan`
+    label_space:                                         # what the noise label string of an event IS
+      use: audioset_leaves                               # the labelled ontology nodes, full display names, alias folding
+      table: ../label_space/audioset_leaves.csv          # 208 nodes: label_id, label, category
+    sampling:                                            # NOISE_SAMPLERS: extra keys are the sampler's parameters
+      use: balanced_sqrt
+      sqrt_exponent: 0.5
+      reuse_cap: 15
+      seed: 42
+      exclude: null                                      # optional CSV of noise clip_ids to leave out of the plan
+      corpus_codes: [LS, MLSEN, MLSDE, MLSES, MLSFR]   # frozen with the plan; must equal the corpora listed above
+
+speech_split: {ratios: [0.90, 0.05, 0.05], seed: 42}   # train/val/test of the SPEECH clips; read by noise.plan and inject
+
+cells:                         # 4-cell sampler; one per-clip seeded draw decides; the four shares must sum to 1
+  clean: 0.20
+  noise_only: 0.35
+  distortion_only: 0.20
+  noise_and_distortion: 0.25
+
+noise:                         # how the planned noise clip is mixed in (docs/injection.md)
+  snr_db: [-5.0, 15.0]         # uniform, in dB
+  snr_gate_rel_db: -40.0       # both levels are measured over the frames within 40 dB of the loudest frame only
+  placement:                   # PLACEMENTS registry
+    use: trim_to_content       # the event lasts as long as the noise clip's own sound
+    trim_rel_db: -40.0         # a 10 ms frame this far under the clip's loudest frame counts as silence
+    trim_pad: 0.05             # seconds kept on either side of the content
+    retrim_slice: true         # cut the chosen slice's own quiet head and tail too, so the event covers audible noise only
+    long_source_ratio: [0.5, 1.0]   # a clip longer than the utterance covers uniform(lo, hi) x utterance
+
+distortion:                    # one distortion per distorted clip (docs/injection.md)
+  subtypes:                    # DISTORTIONS registry: `use` selects the class, whose `name` is the label written into
+                               # the data; `span_ratio` is the span as a share of the clip; the other keys are the
+                               # class's parameters (listed by `autosqa datagen inject list`)
+    - {use: Pitch, min_semitones_abs: 1.5, max_semitones_abs: 4.0, span_ratio: [0.5, 1.0]}
+    - {use: Reverberation, min_rt60: 0.8, max_rt60: 2.0, span_ratio: [0.2, 0.6]}
+    - {use: Muffled, min_cutoff: 500, max_cutoff: 1500, span_ratio: [0.3, 0.8]}
+    - {use: Clipping, min_pct: 10, max_pct: 30, span_ratio: [0.1, 0.4]}
+    - {use: Packet Loss, frame_ms_choices: [10, 20, 40, 60], gilbert_elliott: {p_enter_bad: 0.05, p_exit_bad: 0.5},
+       concealment: repeat, span_ratio: [0.2, 0.5]}
+    - {use: Vocoder artifacts, n_fft: 1024, hop: 256, n_mels: 80, n_iter: 32, span_ratio: [0.5, 1.0]}
+    - {use: Monotone prosody, f0_var_alpha: 0.4, span_ratio: [0.5, 1.0]}
+    - {use: Mechanical/electric, bit_depth: 6, ring_freq_min: 50, ring_freq_max: 200, ring_mix: 0.5, span_ratio: [0.3, 0.8]}
+
+inject:
+  # verify: {...}              # gates of `autosqa datagen inject verify`; the defaults are listed in docs/injection.md
+
+labelers:                      # a set, not a chain: a mapping keyed by instance id (see docs/labelers.md)
+  # Each entry is one resumable step: steps/label.<id>/records.jsonl on the injector output, steps/label.<id>@<CODE>/
+  # on a clean corpus whose filtering block lists the id. `use` defaults to the id; `max_error_rate` defaults to 0.
+  # `label run` (degraded) runs the entries some stage-1 dimension reads (nisqa, nisqa_tts, stoi); distillmos and
+  # dnsmos rank the clean corpora (filtering) only and are skipped there unless --all or --only asks for them.
+  distillmos: {batching: sample_budget, max_batch_samples: 1800000, max_count: 128, chunk: 512}
+                               # clips sorted by length inside each chunk of 512, batches grown while
+                               # (count + 1) x longest <= 1.8M samples and count <= 128. DistillMOS scores depend on
+                               # the batch a clip is in: keep these values to reproduce the AutoSQA-1k scores
+  dnsmos: {chunk: 512}                                            # clean-corpus ranking (filtering) only
+  # NISQA runs from a checkout of https://github.com/gabrielmittag/NISQA (code MIT, weights CC BY-NC-SA 4.0) at
+  # <repo>/third_party/NISQA (paths are relative to this file). The two entries differ only in the weights they load.
+  # batch_size, num_workers and stoi workers are (machine) settings.
+  nisqa: {repo: ../../third_party/NISQA, weights: ../../third_party/NISQA/weights/nisqa.tar, batch_size: 64, num_workers: 16}
+  nisqa_tts: {repo: ../../third_party/NISQA, weights: ../../third_party/NISQA/weights/nisqa_tts.tar, batch_size: 64, num_workers: 16}
+  stoi: {workers: 30, chunksize: 10}   # pystoi on (clean, degraded) at the files' native rate; the raw float is stored
+
+qc:                            # gates of `autosqa datagen label qc` on steps/extract (docs/labelers.md); the package
+                               # defaults written out, except max_out_of_range. Fractions of the range width apply to
+                               # any scale; a dimension may override a fraction for itself in its own `qc:` block.
+  min_values: 100              # a scalar dimension with fewer numeric values fails
+  max_out_of_range: 0.01       # share of values outside params.range. NISQA's raw predictions are not bounded to 1-5:
+                               # ~0.5% of clips land slightly outside (min 0.45, max 5.15 on 26k clips); the training
+                               # targets clamp them to the range. A scorer on the wrong scale still fails (~100% out).
+  flat_sd_frac: 0.0375         # FLAT when sd < this x range width (0.15 on a 1-5 scale)
+  max_top_value_share: 0.30    # SPIKED when the most frequent value (rounded to top_value_decimals) holds more clips
+  top_value_decimals: 2
+  max_pinned_share: 0.30       # share of values at or beyond an end of the range
+  min_gap_frac: 0.0            # expect_lower_when: mean(without) - mean(with) must exceed this x range width
+
+describe:                      # LLM descriptions (docs/descriptions.md). One sub-section per step: editing one never
+                               # makes the other steps stale. Keys left out take the documented package default.
+  prompts:                     # the three texts; read by `describe.seed` and `describe.prompts`
+    system: ../prompts/describe_system.txt     # the describer's instructions ({scales} expands to the declared scales)
+    task: ../prompts/describe_task.txt         # what to write, appended after the [Data] block
+    data: ../prompts/describe_data.txt         # the [Data] block: dimension names + {events} as placeholders
+  seed:                        # `describe.seed`: zero-shot descriptions the few-shot examples are picked from
+    backend: {use: openai_compat, base_url: "https://api.deepseek.com", model: deepseek-v4-pro, api_key_env: DEEPSEEK_API_KEY,
+              concurrency: 64}   # concurrency: parallel API requests (machine; mind your rate limit)
+    per_cell: 100              # clips per cell, drawn from every speech split with random.Random(run.seed)
+    splits: [train]            # only train clips can become examples: an example clip's metadata and description are
+                               # pasted into the DESCRIBER prompt of every clip
+    spread_by: overall         # round-robin over the rounded overall score inside each cell
+  fewshot:                     # `describe.fewshot`: hard filters + deterministic ranking; a person picks
+    pick: []                   # `autosqa datagen describe fewshot --pick a,b,c,d` writes the chosen ids here
+    min_words: 80
+    max_words: 220
+    target_words: 150          # the length describe_task.txt asks for
+    shortlist: 5
+  examples:                    # read by `describe.prompts` (and by collect / audit for the examples' own events)
+    use_step: true             # the examples picked in this run (`describe fewshot --pick a,b,c,d`); prompts refuse to
+    file: null                 # render until they exist
+    exclude_clips: true        # a clip that IS an example keeps the example's description and is not re-described
+  backend:                     # production descriptions; read by `describe.generate` (and `describe.regenerate`)
+    use: vllm
+    model: Qwen/Qwen3.5-9B
+    max_new_tokens: 640
+    max_model_len: 3072
+    gpu_memory_utilization: 0.92   # (machine)
+    max_num_seqs: 256              # (machine)
+    chunk: 4000
+    engine_args: {additional_config: {gdn_prefill_backend: triton}}   # (machine) Triton prefill kernel for Qwen3.5;
+                                                                      # needed where no CUDA compiler is installed
+  generate: {max_error_rate: 0}
+  collect:                     # `describe.collect`: clean, repair run-ons by truncation, validate
+    min_words: 25
+    repair_min_words: 60       # a truncated description shorter than this is dropped, not kept as a stub
+    max_dropped: 0             # no clip may end without a description: run `describe regenerate` for the dropped ones,
+                               # then raise this only after reading the reasons (a gate is not fingerprinted, raising it
+                               # recomputes nothing; the released dataset lost 71 of 246,601 = 0.029 %)
+  regenerate:                  # optional `describe.regenerate`: re-ask, with a corrective paragraph, what collect dropped
+    corrective: ../prompts/describe_corrective.txt
+    rounds: 3
+    backend: {max_new_tokens: 1024, max_model_len: 8192}
+
+data:                          # training rows (docs/training_data.md): `autosqa data build`, then `autosqa data export`
+  val_small: {stage1: 3000, stage2: 1500, seed: 42}   # `data.val_small`: rows drawn (seeded shuffle) from the stage-1 / stage-2
+                                                      # val rows for the evaluation during training
+  replay: {hours_per_task: 20, seed: 42}              # `data.replay`: 20 h of stage-1 train rows per stage-1 task mixed into
+                                                      # the stage-2 training rows (10 tasks: 200 h next to ~1,000 h)
+  max_missing: 0            # `label extract`: share of clips a dimension may lack (dropped within, abort above); a gate, not
+                            # fingerprinted; the released data has none

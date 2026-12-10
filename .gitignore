@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environments
+.venv*/
+venv/
+
+# Secrets
+.env
+*.key
+
+# Run outputs and fetched assets
+runs/
+assets/
+third_party/NISQA/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+

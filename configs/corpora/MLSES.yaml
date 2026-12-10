@@ -1,0 +1,23 @@
+# MLSES: Multilingual LibriSpeech, Spanish. The code becomes part of every clip id.
+code: MLSES
+language: es
+source: mls_hf
+audio_root: ${AUTOSQA_DATA}/mls_spanish   # official mls_spanish layout (<subset>/audio/<spk>/<book>/*.flac)
+mls_language: spanish                   # facebook/multilingual_librispeech directory name used by fetch
+subsets: [train, dev, test]             # every subset (the scored pools behind the preset cover all three)
+metainfo: metainfo.txt                  # gender per speaker (the MLS speaker table)
+audio: {sample_rate: 16000, mono: true}
+
+filtering:
+  # DistillMOS gate at 4.0, then the best clips by DNSMOS until the budget is met, half female, half male
+  # (docs/corpus_and_filtering.md, section 6).
+  labelers: [distillmos, dnsmos]
+  rules:
+    - {rule: gate, field: distillmos, threshold: 4.0, op: ">"}
+    - rule: balanced_top_hours
+      hours: 167.0                    # total budget; 83.5 h per gender
+      rank_by: dnsmos_ovrl
+      balance_by: gender
+      classes: [F, M]
+      cap_hours_per_speaker: null     # no per-speaker limit (see docs: speaker concentration)
+      on_shortfall: error

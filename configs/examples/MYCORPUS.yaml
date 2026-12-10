@@ -1,0 +1,21 @@
+# Template for your own clean corpus: any directory of audio files, here laid out as <speaker>/<utterance>.wav.
+# The file name must equal `code` (MYCORPUS.yaml <-> code: MYCORPUS). See docs/corpus_and_filtering.md.
+code: MYCORPUS                      # letters and digits only; becomes part of every clip id
+language: en
+source: local_dir                   # CORPUS_SOURCES key: local_dir | librispeech | mls_hf | pkg.mod:Class | ./file.py:Class
+audio_root: /data/my_corpus         # (a) absolute, relative to this file, or ${VAR}/...
+include: ["**/*.wav", "**/*.flac"]  # globs under audio_root
+file_id: relpath                    # relative path without extension; unique by construction
+speaker: {regex: "^(?P<speaker>[^/]+)/"}                  # first directory = speaker; for file names like
+                                                          # p234_001.wav use "^(?P<speaker>[^_]+)_"
+metadata_csv: {path: speakers.csv, key: speaker}          # (b) gender per speaker, joined on `speaker`; path relative
+                                                          # to this file; every speaker needs a row (max_missing: 0);
+                                                          # format: csv (default) | mls_metainfo | librispeech_speakers
+audio: {sample_rate: 16000, mono: true}                   # enforced when later stages load the audio
+# No `filtering:` block: the scan is the corpus. To select clips, add one (docs/corpus_and_filtering.md section 6):
+# filtering:
+#   labelers: [distillmos]                                  # labeler ids (preset `labelers:`) that score the clean clips
+#   rules:                                                  # applied in order; a SELECT_RULES name or ./my_rules.py:func
+#     - {rule: duration_bounds, min_sec: 2.0, max_sec: 20.0}
+#     - {rule: gate, field: distillmos, threshold: 4.0, op: ">"}
+#     - {rule: top_hours, hours: 100.0, rank_by: distillmos}

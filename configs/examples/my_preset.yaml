@@ -1,0 +1,131 @@
+# Starter project: build a descriptive speech-quality dataset from YOUR speech and YOUR noise.
+#
+# Copy this folder to configs/<your_project>/ (so the shared prompts in configs/prompts/ and a NISQA checkout at
+# <repo>/third_party/NISQA keep their relative paths), then edit the lines marked (1)-(7) here and (a)-(b) in
+# MYCORPUS.yaml. The folder holds:
+#   my_preset.yaml       this file
+#   MYCORPUS.yaml        your clean speech: any directory of audio files (one file per corpus)
+#   speakers.csv         speaker -> gender, joined to the clips of MYCORPUS
+#   my_dimensions.yaml   what each clip is labelled with (the AutoSQA-1k dimensions)
+#
+# Your noise is one directory of audio plus one CSV `clip_id,path,label` (path relative to the directory).
+# Needs: pip install -e '.[datagen,nisqa,vllm]', a NISQA checkout (README, "Install"), and a GPU for
+# Qwen3.5-9B. Settings marked (machine) only change speed or memory use. Run the stages in the README's
+# "Quick start" order with `--run runs/my_dataset`, starting with:
+#
+#   autosqa run init --preset configs/<your_project>/my_preset.yaml --run runs/my_dataset
+
+run:
+  seed: 42
+  sample_rate: 16000
+
+corpora:                       # (1) one corpus file per clean speech corpus, relative to this file
+  - MYCORPUS.yaml
+
+dimensions: my_dimensions.yaml
+clip_id_prefix: MYDATA         # (2) first part of every clip id: a short name for your dataset
+
+# --- noise pool ---------------------------------------------------------------------------------------------
+noise_prep:
+  pool:
+    sources:
+      - use: csv_dir
+        root: /data/my_noise   # (3) directory with your noise audio; absolute, relative to the run directory, or ${VAR}
+        table: clips.csv       #     CSV inside it: clip_id,path,label[,category]
+      # To use the AutoSQA-1k noise collections instead (downloaded by `datagen noise fetch`; mostly non-commercial
+      # licences, see ASSETS.md), copy `noise_prep.pool` and `plan.label_space` from configs/presets/autosqa_1k.yaml.
+  split: {use: random_by_clip, ratios: [0.8, 0.1, 0.1], seed: 42}   # noise clips: train / val / test
+  plan:
+    label_space: {use: flat, table: null}   # the labels of your CSV, compared exactly
+    sampling:
+      use: balanced_sqrt       # label probability ~ n_clips ** 0.5; each noise clip used at most reuse_cap times
+      sqrt_exponent: 0.5
+      reuse_cap: 15
+      seed: 42
+      exclude: null
+      corpus_codes: [MYCORPUS] # (4) the codes of the corpora listed above
+
+speech_split: {ratios: [0.90, 0.05, 0.05], seed: 42}   # train / val / test of the speech clips
+
+# --- degradation --------------------------------------------------------------------------------------------
+cells:                         # share of clips: clean / noise only / distortion only / both (sums to 1)
+  clean: 0.20
+  noise_only: 0.35
+  distortion_only: 0.20
+  noise_and_distortion: 0.25
+
+noise:
+  snr_db: [-5.0, 15.0]         # uniform, in dB
+  snr_gate_rel_db: -40.0
+  placement:
+    use: trim_to_content       # an event lasts as long as the noise clip's audible content
+    trim_rel_db: -40.0
+    trim_pad: 0.05
+    retrim_slice: true
+    long_source_ratio: [0.5, 1.0]
+
+distortion:                    # one distortion per distorted clip; remove a line to leave a type out
+  subtypes:
+    - {use: Pitch, min_semitones_abs: 1.5, max_semitones_abs: 4.0, span_ratio: [0.5, 1.0]}
+    - {use: Reverberation, min_rt60: 0.8, max_rt60: 2.0, span_ratio: [0.2, 0.6]}
+    - {use: Muffled, min_cutoff: 500, max_cutoff: 1500, span_ratio: [0.3, 0.8]}
+    - {use: Clipping, min_pct: 10, max_pct: 30, span_ratio: [0.1, 0.4]}
+    - {use: Packet Loss, frame_ms_choices: [10, 20, 40, 60], gilbert_elliott: {p_enter_bad: 0.05, p_exit_bad: 0.5},
+       concealment: repeat, span_ratio: [0.2, 0.5]}
+    - {use: Vocoder artifacts, n_fft: 1024, hop: 256, n_mels: 80, n_iter: 32, span_ratio: [0.5, 1.0]}
+    - {use: Monotone prosody, f0_var_alpha: 0.4, span_ratio: [0.5, 1.0]}
+    - {use: Mechanical/electric, bit_depth: 6, ring_freq_min: 50, ring_freq_max: 200, ring_mix: 0.5, span_ratio: [0.3, 0.8]}
+
+inject:
+
+# --- quality labels -----------------------------------------------------------------------------------------
+labelers:                      # (7) NISQA (code MIT, weights CC BY-NC-SA 4.0): the path of your NISQA checkout, absolute
+                               #     or relative to this file (as written: <repo>/third_party/NISQA)
+  nisqa: {repo: ../../third_party/NISQA, weights: ../../third_party/NISQA/weights/nisqa.tar, batch_size: 64, num_workers: 8}
+  nisqa_tts: {repo: ../../third_party/NISQA, weights: ../../third_party/NISQA/weights/nisqa_tts.tar, batch_size: 64, num_workers: 8}
+  stoi: {workers: 8}           # batch_size, num_workers, workers: (machine)
+  # To select clean clips by quality first, add `distillmos` / `dnsmos` here and a `filtering:` block to the
+  # corpus file (see configs/corpora/LS.yaml).
+
+qc:                            # checks of `datagen label qc`
+  min_values: 100              # (5) a dimension with fewer values fails: lower it for a small test run
+  max_out_of_range: 0.01
+
+# --- descriptions -------------------------------------------------------------------------------------------
+describe:
+  prompts:
+    system: ../prompts/describe_system.txt
+    task: ../prompts/describe_task.txt
+    data: ../prompts/describe_data.txt
+  examples:                    # (6) the AutoSQA-1k few-shot examples set the style. To pick your own instead, run
+    use_step: false            #     `describe seed` and `describe fewshot` (README, "Quick start") and set
+    file: ../prompts/fewshot_examples.json   # use_step: true, file: null.
+    exclude_clips: true
+  seed:                        # only used if you pick your own examples
+    backend: {use: vllm, model: Qwen/Qwen3.5-9B, max_new_tokens: 640, max_model_len: 3072}
+    per_cell: 100
+    splits: [train]
+    spread_by: overall
+  fewshot: {pick: [], min_words: 80, max_words: 220, target_words: 150, shortlist: 5}
+  backend:                     # any OpenAI-compatible server also works: {use: openai_compat, base_url, model, api_key_env}
+    use: vllm
+    model: Qwen/Qwen3.5-9B
+    max_new_tokens: 640
+    max_model_len: 3072
+    gpu_memory_utilization: 0.92   # (machine)
+    max_num_seqs: 256              # (machine)
+    chunk: 4000
+    engine_args: {additional_config: {gdn_prefill_backend: triton}}   # (machine) needed where no CUDA compiler is installed
+  generate: {max_error_rate: 0}
+  collect: {min_words: 25, repair_min_words: 60, max_dropped: 0}
+  regenerate:
+    corrective: ../prompts/describe_corrective.txt
+    rounds: 3
+    backend: {max_new_tokens: 1024, max_model_len: 8192}
+
+# --- training rows ------------------------------------------------------------------------------------------
+data:                          # sized for a dataset of hundreds of hours; for a small one lower val_small to at most
+                               # the val rows you have and hours_per_task to at most the train hours (the error says so)
+  val_small: {stage1: 3000, stage2: 1500, seed: 42}
+  replay: {hours_per_task: 20, seed: 42}
+  max_missing: 0
